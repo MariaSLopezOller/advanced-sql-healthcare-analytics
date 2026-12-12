@@ -46,7 +46,7 @@ def check(name, metric_value, mart_value):
 # Query MetricFlow first: DuckDB allows one process at a time to open the file.
 totals = mf(["new_patients", "intake_forms_received", "readmission_rate_30d", "adherence_rate"])[0]
 by_dept = mf(["readmission_rate_30d"], group_by="department__department_name")
-db = duckdb.connect("clinic.duckdb", read_only=True)
+db = duckdb.connect(f"clinic_{os.environ.get('DBT_TARGET', 'dev')}.duckdb", read_only=True)
 
 print("Semantic layer vs marts")
 check("new_patients = rows in dim_patient_intake_golden",

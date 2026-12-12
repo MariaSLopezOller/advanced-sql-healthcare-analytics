@@ -6,7 +6,10 @@ on:
 
 jobs:
   build:
+    name: build and check (dev)
     runs-on: ubuntu-latest
+    env:
+      DBT_TARGET: dev
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,3 +24,25 @@ jobs:
         run: python scripts/check_catalog.py
       - name: Semantic layer check (every metric matches its mart)
         run: python scripts/check_metrics.py
+
+  deploy-prod:
+    name: build prod and publish the database
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      DBT_TARGET: prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: dbt build
+      - run: python scripts/check_catalog.py
+      - run: python scripts/check_metrics.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clinic_prod
+          path: clinic_prod.duckdb

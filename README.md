@@ -16,12 +16,12 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-dbt build                          # loads seeds, builds 27 models, runs 52 tests
+dbt build                          # dev target: loads seeds, builds 27 models, runs 52 tests
 python scripts/preview.py          # prints the first rows of every mart
 python scripts/preview.py readmission --rows 20
 ```
 
-`dbt build` writes everything to `clinic.duckdb`. You can open it with any DuckDB client
+`dbt build` writes everything to `clinic_dev.duckdb` (see [Environments](#environments)). You can open it with any DuckDB client
 (DBeaver, the `duckdb` CLI, or Python) and query the `marts` schema directly.
 `dbt docs generate && dbt docs serve` opens the lineage graph and column documentation.
 
@@ -92,6 +92,24 @@ flowchart LR
 - **Known defects warn, real breaks fail.** The planted orphan physician, the stays whose discharge date comes before
   admission and the impossible lab values are tested with `severity: warn`. They are reported on every run
   without blocking the build.
+
+## Environments
+
+Two targets in [`profiles.yml`](profiles.yml) stand in for a development and a production environment.
+Each one is its own DuckDB file with the same schemas (`raw`, `staging`, `intermediate`, `marts`), the way two catalogues would be on a warehouse.
+
+| Target | File | Built by |
+|---|---|---|
+| `dev` (default) | `clinic_dev.duckdb` | you, locally, and CI on every push and pull request |
+| `prod` | `clinic_prod.duckdb` | CI only, on pushes to `main`, after the dev build and every check pass |
+
+```bash
+dbt build --target prod            # or: DBT_TARGET=prod dbt build
+DBT_TARGET=prod python scripts/preview.py
+```
+
+The [build workflow](.github/workflows/dbt-build.yml) runs the dev build and the checks first. Only on `main` does a second job build `prod`,
+run the catalogue and metrics checks against it and publish `clinic_prod.duckdb` as a build artifact. The docs site is built from `prod`.
 
 ## Catalogue and lineage
 
@@ -168,6 +186,10 @@ The models use the DuckDB dialect. Most of the SQL is standard. The DuckDB-speci
 | `arg_max(v, t)` | `(array_agg(v order by t desc))[1]` | `max_by(v, t)` / `array_agg(...)[offset(0)]` |
 | `date_diff('day', a, b)` | `b - a` | `datediff(day, a, b)` / `date_diff(b, a, day)` |
 | `group by all` | list the columns | `group by all` (Snowflake) |
+
+## Glossary
+
+The domain terms, with the words to avoid for each, are in [GLOSSARY.md](GLOSSARY.md): patient versus intake form, readmission, eligible index stay, PDC and the data quality terms.
 
 ## License
 

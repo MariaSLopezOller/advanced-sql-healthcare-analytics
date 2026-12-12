@@ -1,13 +1,14 @@
-"""Print the first rows of every mart table in clinic.duckdb (run `dbt build` first).
+"""Print the first rows of every mart table in clinic_<target>.duckdb (DBT_TARGET, default dev) (run `dbt build` first).
 
 Usage:  python scripts/preview.py [name_filter] [--rows N]
 """
 import argparse
+import os
 from pathlib import Path
 
 import duckdb
 
-DB = Path(__file__).resolve().parent.parent / "clinic.duckdb"
+DB = Path(__file__).resolve().parent.parent / f"clinic_{os.environ.get('DBT_TARGET', 'dev')}.duckdb"
 
 
 def main() -> None:

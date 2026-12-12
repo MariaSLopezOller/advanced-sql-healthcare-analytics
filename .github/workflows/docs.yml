@@ -30,7 +30,11 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: dbt build
+        env:
+          DBT_TARGET: prod
       - run: dbt docs generate --static
+        env:
+          DBT_TARGET: prod
       - name: Prepare site
         run: mkdir site && cp target/static_index.html site/index.html
       - uses: actions/upload-pages-artifact@v3

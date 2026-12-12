@@ -1,8 +1,13 @@
-# Local DuckDB file: no server or credentials needed.
+# Two local DuckDB files stand in for separate dev and prod environments: no server or credentials needed.
+# Pick one with DBT_TARGET (default dev) or `dbt build --target prod`.
 healthcare_analytics:
-  target: dev
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
   outputs:
     dev:
       type: duckdb
-      path: clinic.duckdb
+      path: clinic_dev.duckdb
+      threads: 4
+    prod:
+      type: duckdb
+      path: clinic_prod.duckdb
       threads: 4
